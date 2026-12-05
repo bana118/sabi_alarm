@@ -3,12 +3,14 @@ package net.banatech.app.android.sabi_alarm.alarm
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
+import android.content.pm.ServiceInfo
 import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.net.Uri
 import android.os.*
 import android.os.VibrationEffect.DEFAULT_AMPLITUDE
 import androidx.core.app.NotificationCompat
+import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import androidx.preference.PreferenceManager
 import net.banatech.app.android.sabi_alarm.R
@@ -40,7 +42,7 @@ class AlarmSoundService : Service(), MediaPlayer.OnCompletionListener {
             this,
             id,
             alarmStopActivityIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val notificationBuilder = NotificationCompat.Builder(this, channelId)
             .setSmallIcon(R.mipmap.sabi_alarm_round)
@@ -52,7 +54,16 @@ class AlarmSoundService : Service(), MediaPlayer.OnCompletionListener {
             .setFullScreenIntent(alarmStopPendingIntent, true)
 
         val notification = notificationBuilder.build()
-        startForeground(id, notification)
+        ServiceCompat.startForeground(
+            this,
+            id,
+            notification,
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+            } else {
+                0
+            }
+        )
         play()
         val sharedPreferences = PreferenceManager.getDefaultSharedPreferences(this)
         val stopAlarmMinutes = sharedPreferences.getString("stop_sound_time", "0")?.toLong() ?: 0
