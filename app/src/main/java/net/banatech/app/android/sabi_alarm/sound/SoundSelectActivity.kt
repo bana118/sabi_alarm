@@ -15,8 +15,6 @@ import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.AdSize
 import com.google.android.gms.ads.AdView
 import com.google.android.gms.ads.MobileAds
-import kotlinx.android.synthetic.main.activity_sound_select.*
-import kotlinx.android.synthetic.main.activity_sound_select.toolbar
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -26,6 +24,7 @@ import net.banatech.app.android.sabi_alarm.R
 import net.banatech.app.android.sabi_alarm.actions.sound.SoundActionsCreator
 import net.banatech.app.android.sabi_alarm.alarm.AlarmSoundService
 import net.banatech.app.android.sabi_alarm.alarm.AlarmStopActivity
+import net.banatech.app.android.sabi_alarm.databinding.ActivitySoundSelectBinding
 import net.banatech.app.android.sabi_alarm.dispatcher.Dispatcher
 import net.banatech.app.android.sabi_alarm.setting.SettingActivity
 import net.banatech.app.android.sabi_alarm.sound.database.SoundDatabase
@@ -42,6 +41,7 @@ class SoundSelectActivity : AppCompatActivity() {
     private val readRequestCode = 42
 
     private lateinit var localSoundAdapter: LocalSoundRecyclerAdapter
+    private lateinit var binding: ActivitySoundSelectBinding
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -61,8 +61,9 @@ class SoundSelectActivity : AppCompatActivity() {
             stopSoundActivityIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             startActivity(stopSoundActivityIntent)
         }
-        setContentView(R.layout.activity_sound_select)
-        setSupportActionBar(toolbar)
+        binding = ActivitySoundSelectBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+        setSupportActionBar(binding.toolbar)
         val selectedAlarmId = intent.getIntExtra("ALARM_ID", 0)
         val selectedAlarm = AlarmStore.alarms.first { it.id == selectedAlarmId }
         AlarmStore.selectedAlarm = selectedAlarm
@@ -72,13 +73,13 @@ class SoundSelectActivity : AppCompatActivity() {
         val defaultSoundAdapter = DefaultSoundRecyclerAdapter(defaultSoundDir)
         localSoundAdapter = LocalSoundRecyclerAdapter(SoundActionsCreator, defaultSoundAdapter)
         defaultSoundAdapter.setLocalSoundAdapter(localSoundAdapter)
-        local_sound_list.layoutManager = LinearLayoutManager(this)
-        local_sound_list.adapter = localSoundAdapter
+        binding.localSoundList.layoutManager = LinearLayoutManager(this)
+        binding.localSoundList.adapter = localSoundAdapter
         updateUI()
         localSoundAdapter.notifyDataSetChanged()
-        default_sound_list.layoutManager = LinearLayoutManager(this)
-        default_sound_list.adapter = defaultSoundAdapter
-        add_local_sound_button.setOnClickListener {
+        binding.defaultSoundList.layoutManager = LinearLayoutManager(this)
+        binding.defaultSoundList.adapter = defaultSoundAdapter
+        binding.addLocalSoundButton.setOnClickListener {
             val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                 addCategory(Intent.CATEGORY_OPENABLE)
                 type = "audio/*"
@@ -127,11 +128,11 @@ class SoundSelectActivity : AppCompatActivity() {
             Dispatcher.register(AlarmStore)
         }
 
-        if (sound_select_ad_view_layout.childCount == 0) {
+        if (binding.soundSelectAdViewLayout.childCount == 0) {
             val adView = AdView(this)
-            adView.adSize = AdSize.BANNER
+            adView.setAdSize(AdSize.BANNER)
             adView.adUnitId = BuildConfig.ADMOB_BANNER_ID
-            sound_select_ad_view_layout.addView(adView)
+            binding.soundSelectAdViewLayout.addView(adView)
             val adRequest = AdRequest.Builder().build()
             adView.loadAd(adRequest)
         }

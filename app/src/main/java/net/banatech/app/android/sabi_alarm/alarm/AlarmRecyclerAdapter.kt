@@ -18,12 +18,10 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.ContextCompat.getSystemService
 import androidx.preference.PreferenceManager
 import androidx.recyclerview.widget.RecyclerView
-import kotlinx.android.synthetic.main.alarm_detail.view.*
-import kotlinx.android.synthetic.main.alarm_view.view.*
-import kotlinx.android.synthetic.main.alarm_week.view.*
 import net.banatech.app.android.sabi_alarm.R
 import net.banatech.app.android.sabi_alarm.actions.alarm.AlarmActionsCreator
 import net.banatech.app.android.sabi_alarm.alarm.database.Alarm
+import net.banatech.app.android.sabi_alarm.databinding.AlarmViewBinding
 import net.banatech.app.android.sabi_alarm.sound.LocalSoundRecyclerAdapter
 import net.banatech.app.android.sabi_alarm.sound.SoundSelectActivity
 import java.io.IOException
@@ -49,7 +47,9 @@ class AlarmRecyclerAdapter(actionsCreator: AlarmActionsCreator) :
         AlarmRecyclerAdapter.actionsCreator = actionsCreator
     }
 
-    class AlarmViewHolder(val alarmView: View) : RecyclerView.ViewHolder(alarmView)
+    class AlarmViewHolder(val binding: AlarmViewBinding) : RecyclerView.ViewHolder(binding.root) {
+        val alarmView: View = binding.root
+    }
 
     override fun getItemId(position: Int): Long {
         setHasStableIds(true)
@@ -60,10 +60,11 @@ class AlarmRecyclerAdapter(actionsCreator: AlarmActionsCreator) :
         parent: ViewGroup,
         viewType: Int
     ): AlarmViewHolder {
-        val textView = LayoutInflater.from(parent.context)
-            .inflate(R.layout.alarm_view, parent, false)
+        val binding = AlarmViewBinding.inflate(
+            LayoutInflater.from(parent.context), parent, false
+        )
         return AlarmViewHolder(
-            textView
+            binding
         )
     }
 
@@ -86,8 +87,8 @@ class AlarmRecyclerAdapter(actionsCreator: AlarmActionsCreator) :
         }
 
         //Edit alarm time
-        viewHolder.alarmView.alarm_time.text = alarms[position].timeText
-        viewHolder.alarmView.alarm_time.setOnClickListener {
+        viewHolder.binding.alarmTime.text = alarms[position].timeText
+        viewHolder.binding.alarmTime.setOnClickListener {
             val hour = alarms[position].hour
             val minute = alarms[position].minute
             val timePickerDialog = TimePickerDialog(
@@ -107,10 +108,10 @@ class AlarmRecyclerAdapter(actionsCreator: AlarmActionsCreator) :
         }
 
         //Change sound start time
-        viewHolder.alarmView.sound_start_time_text.text = alarms[position].soundStartTimeText
+        viewHolder.binding.includeAlarmDetail.soundStartTimeText.text = alarms[position].soundStartTimeText
 
         // Change sound start time by number picker
-        viewHolder.alarmView.sound_start_time_text.setOnClickListener {
+        viewHolder.binding.includeAlarmDetail.soundStartTimeText.setOnClickListener {
             soundStartTimeTextListener.onSoundStartTimeTextClickListener(
                 it,
                 position,
@@ -119,7 +120,7 @@ class AlarmRecyclerAdapter(actionsCreator: AlarmActionsCreator) :
         }
 
         // Change sound start time by seek bar
-        val soundSeekBar = viewHolder.alarmView.sound_start_time
+        val soundSeekBar = viewHolder.binding.includeAlarmDetail.soundStartTime
         try {
             val retriever = MediaMetadataRetriever()
             if (alarms[position].isDefaultSound) {
@@ -154,7 +155,7 @@ class AlarmRecyclerAdapter(actionsCreator: AlarmActionsCreator) :
                     val second = sumSeconds % 60
                     val milli = seekBar.progress % 1000
                     val soundStartTimeText = String.format("%02d:%02d.%03d", minute, second, milli)
-                    viewHolder.alarmView.sound_start_time_text.text = soundStartTimeText
+                    viewHolder.binding.includeAlarmDetail.soundStartTimeText.text = soundStartTimeText
                 }
 
                 override fun onStartTrackingTouch(seekBar: SeekBar) {
@@ -166,7 +167,7 @@ class AlarmRecyclerAdapter(actionsCreator: AlarmActionsCreator) :
                     val second = sumSeconds % 60
                     val milli = seekBar.progress % 1000
                     val soundStartTimeText = String.format("%02d:%02d.%03d", minute, second, milli)
-                    viewHolder.alarmView.sound_start_time_text.text = soundStartTimeText
+                    viewHolder.binding.includeAlarmDetail.soundStartTimeText.text = soundStartTimeText
                     actionsCreator.changeSoundStartTime(
                         alarms[position].id,
                         seekBar.progress,
@@ -177,24 +178,25 @@ class AlarmRecyclerAdapter(actionsCreator: AlarmActionsCreator) :
             }
         )
 
-        val alarmDetail = viewHolder.alarmView.include_alarm_detail
-        val alarmSwitch = viewHolder.alarmView.alarm_switch
+        val alarmDetailBinding = viewHolder.binding.includeAlarmDetail
+        val alarmDetail = alarmDetailBinding.root
+        val alarmSwitch = viewHolder.binding.alarmSwitch
 
         // Sound test play
-        alarmDetail.sound_play_button.setOnClickListener {
+        alarmDetailBinding.soundPlayButton.setOnClickListener {
             soundPlayAndStop(
                 alarms[position],
                 viewHolder.alarmView.context,
-                viewHolder.alarmView.sound_play_button,
-                viewHolder.alarmView.sound_stop_button
+                alarmDetailBinding.soundPlayButton,
+                alarmDetailBinding.soundStopButton
             )
         }
-        alarmDetail.sound_stop_button.setOnClickListener {
+        alarmDetailBinding.soundStopButton.setOnClickListener {
             soundPlayAndStop(
                 alarms[position],
                 viewHolder.alarmView.context,
-                viewHolder.alarmView.sound_play_button,
-                viewHolder.alarmView.sound_stop_button
+                alarmDetailBinding.soundPlayButton,
+                alarmDetailBinding.soundStopButton
             )
         }
 
@@ -210,49 +212,49 @@ class AlarmRecyclerAdapter(actionsCreator: AlarmActionsCreator) :
 
         if (alarms[position].isShowDetail) {
             alarmDetail.visibility = View.VISIBLE
-            viewHolder.alarmView.alarm_down_arrow.visibility = View.GONE
+            viewHolder.binding.alarmDownArrow.visibility = View.GONE
         } else {
             alarmDetail.visibility = View.GONE
-            viewHolder.alarmView.alarm_down_arrow.visibility = View.VISIBLE
+            viewHolder.binding.alarmDownArrow.visibility = View.VISIBLE
         }
 
         //Switch alarm vibration
         val vibrator = getSystemService(viewHolder.alarmView.context, Vibrator::class.java)
         val vibrationEffect = VibrationEffect.createOneShot(300, DEFAULT_AMPLITUDE)
-        alarmDetail.vibration_check_box.setOnClickListener {
+        alarmDetailBinding.vibrationCheckBox.setOnClickListener {
             actionsCreator.switchVibration(
                 alarms[position].id,
-                alarmDetail.vibration_check_box.isChecked,
+                alarmDetailBinding.vibrationCheckBox.isChecked,
                 viewHolder.alarmView.context
             )
             if (alarms[position].isVibration) {
                 vibrator?.vibrate(vibrationEffect)
             }
         }
-        alarmDetail.vibration_check_box.isChecked = alarms[position].isVibration
+        alarmDetailBinding.vibrationCheckBox.isChecked = alarms[position].isVibration
 
         //Switch alarm repeatable
-        alarmDetail.repeat_check_box.setOnClickListener {
+        alarmDetailBinding.repeatCheckBox.setOnClickListener {
             actionsCreator.switchRepeatable(
                 alarms[position].id,
-                alarmDetail.repeat_check_box.isChecked,
+                alarmDetailBinding.repeatCheckBox.isChecked,
                 viewHolder.alarmView.context
             )
             if (alarms[position].isRepeatable) {
-                alarmDetail.include_alarm_week.visibility = View.VISIBLE
+                alarmDetailBinding.includeAlarmWeek.root.visibility = View.VISIBLE
             } else {
-                alarmDetail.include_alarm_week.visibility = View.GONE
+                alarmDetailBinding.includeAlarmWeek.root.visibility = View.GONE
             }
         }
-        alarmDetail.repeat_check_box.isChecked = alarms[position].isRepeatable
+        alarmDetailBinding.repeatCheckBox.isChecked = alarms[position].isRepeatable
         if (alarms[position].isRepeatable) {
-            alarmDetail.include_alarm_week.visibility = View.VISIBLE
+            alarmDetailBinding.includeAlarmWeek.root.visibility = View.VISIBLE
         } else {
-            alarmDetail.include_alarm_week.visibility = View.GONE
+            alarmDetailBinding.includeAlarmWeek.root.visibility = View.GONE
         }
 
         //Switch day of the day alarm
-        val week = alarmDetail.include_alarm_week
+        val week = alarmDetailBinding.includeAlarmWeek
         val weekList = listOf(
             Calendar.SUNDAY,
             Calendar.MONDAY,
@@ -272,13 +274,13 @@ class AlarmRecyclerAdapter(actionsCreator: AlarmActionsCreator) :
             alarms[position].isSaturdayAlarm
         )
         val weekButtonList = listOf(
-            week.sunday_button,
-            week.monday_button,
-            week.tuesday_button,
-            week.wednesday_button,
-            week.thursday_button,
-            week.friday_button,
-            week.saturday_button
+            week.sundayButton,
+            week.mondayButton,
+            week.tuesdayButton,
+            week.wednesdayButton,
+            week.thursdayButton,
+            week.fridayButton,
+            week.saturdayButton
         )
         for (i in 0 until 7) {
             weekButtonList[i].setOnClickListener {
@@ -295,8 +297,8 @@ class AlarmRecyclerAdapter(actionsCreator: AlarmActionsCreator) :
                     unselectWeekButton(weekButtonList[i], viewHolder)
                 }
                 if (!alarms[position].isRepeatable) {
-                    alarmDetail.repeat_check_box.isChecked = false
-                    alarmDetail.include_alarm_week.visibility = View.GONE
+                    alarmDetailBinding.repeatCheckBox.isChecked = false
+                    alarmDetailBinding.includeAlarmWeek.root.visibility = View.GONE
                     weekAlarmArray[i] = !weekAlarmArray[i]
                     selectWeekButton(weekButtonList[i], viewHolder)
                 }
@@ -309,16 +311,16 @@ class AlarmRecyclerAdapter(actionsCreator: AlarmActionsCreator) :
         }
 
         //Destroy alarm
-        alarmDetail.delete_button.setOnClickListener {
+        alarmDetailBinding.deleteButton.setOnClickListener {
             stopPlayingSound(
-                viewHolder.alarmView.sound_play_button,
-                viewHolder.alarmView.sound_stop_button
+                alarmDetailBinding.soundPlayButton,
+                alarmDetailBinding.soundStopButton
             )
             alarmDetail.visibility = View.GONE
-            viewHolder.alarmView.alarm_down_arrow.visibility = View.VISIBLE
-            alarmDetail.repeat_check_box.isChecked = false
-            alarmDetail.include_alarm_week.visibility = View.GONE
-            alarmDetail.vibration_check_box.isChecked = false
+            viewHolder.binding.alarmDownArrow.visibility = View.VISIBLE
+            alarmDetailBinding.repeatCheckBox.isChecked = false
+            alarmDetailBinding.includeAlarmWeek.root.visibility = View.GONE
+            alarmDetailBinding.vibrationCheckBox.isChecked = false
             alarmSwitch.isChecked = true
             soundSeekBar.progress = 0
             for (i in 0 until 7) {
@@ -334,21 +336,21 @@ class AlarmRecyclerAdapter(actionsCreator: AlarmActionsCreator) :
         }
 
         //Select alarm sound
-        alarmDetail.sound_button.setOnClickListener {
+        alarmDetailBinding.soundButton.setOnClickListener {
             stopPlayingSound(
-                viewHolder.alarmView.sound_play_button,
-                viewHolder.alarmView.sound_stop_button
+                alarmDetailBinding.soundPlayButton,
+                alarmDetailBinding.soundStopButton
             )
             val intent = Intent(alarmDetail.context, SoundSelectActivity::class.java).apply {
                 putExtra("ALARM_ID", alarms[position].id)
             }
             alarmDetail.context.startActivity(intent)
         }
-        alarmDetail.sound_button.text = alarms[position].soundFileName
+        alarmDetailBinding.soundButton.text = alarms[position].soundFileName
 
         // TODO The sabi detection function will have to wait
 //        alarmDetail.sabi_detect_button.setOnClickListener {
-//            stopPlayingSound(viewHolder.alarmView.sound_play_button, viewHolder.alarmView.sound_stop_button)
+//            stopPlayingSound(alarmDetailBinding.soundPlayButton, alarmDetailBinding.soundStopButton)
 //            Detector.detect(Uri.parse(""), viewHolder.alarmView.context.assets)
 //        }
     }

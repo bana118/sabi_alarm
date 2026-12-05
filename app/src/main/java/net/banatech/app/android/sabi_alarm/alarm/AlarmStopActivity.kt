@@ -7,8 +7,7 @@ import android.os.Looper
 import android.view.WindowManager
 import androidx.appcompat.app.AppCompatActivity
 import androidx.preference.PreferenceManager
-import kotlinx.android.synthetic.main.activity_stop_alarm.*
-import net.banatech.app.android.sabi_alarm.R
+import net.banatech.app.android.sabi_alarm.databinding.ActivityStopAlarmBinding
 import net.banatech.app.android.sabi_alarm.alarm.database.Alarm
 
 
@@ -17,7 +16,8 @@ class AlarmStopActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        setContentView(R.layout.activity_stop_alarm)
+        val binding = ActivityStopAlarmBinding.inflate(layoutInflater)
+        setContentView(binding.root)
         val sharedPreferences = PreferenceManager.getDefaultSharedPreferences(this)
         val stopAlarmMinutes = sharedPreferences.getString("stop_sound_time", "0")?.toLong() ?: 0
         if (stopAlarmMinutes > 0) {
@@ -26,7 +26,7 @@ class AlarmStopActivity : AppCompatActivity() {
                 finish()
             }, stopAlarmMinutes * 60 * 1000)
         }
-        sound_stop_button.setOnClickListener {
+        binding.soundStopButton.setOnClickListener {
             stopService(Intent(this, AlarmSoundService::class.java))
             startActivity(Intent(this, AlarmActivity::class.java))
             finish()

@@ -18,8 +18,6 @@ import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.AdSize
 import com.google.android.gms.ads.AdView
 import com.google.android.material.snackbar.Snackbar
-import kotlinx.android.synthetic.main.activity_main.*
-import kotlinx.android.synthetic.main.alarm_view.view.*
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -28,6 +26,8 @@ import net.banatech.app.android.sabi_alarm.R
 import net.banatech.app.android.sabi_alarm.actions.alarm.AlarmActionsCreator
 import net.banatech.app.android.sabi_alarm.alarm.database.Alarm
 import net.banatech.app.android.sabi_alarm.alarm.database.AlarmDatabase
+import net.banatech.app.android.sabi_alarm.databinding.ActivityMainBinding
+import net.banatech.app.android.sabi_alarm.databinding.AlarmViewBinding
 import net.banatech.app.android.sabi_alarm.dispatcher.Dispatcher
 import net.banatech.app.android.sabi_alarm.setting.SettingActivity
 import net.banatech.app.android.sabi_alarm.stores.alarm.AlarmStore
@@ -43,6 +43,7 @@ class AlarmActivity : AppCompatActivity() {
     private lateinit var actionCreator: AlarmActionsCreator
     private lateinit var alarmStore: AlarmStore
     private lateinit var listAdapter: AlarmRecyclerAdapter
+    private lateinit var binding: ActivityMainBinding
 
     companion object {
         lateinit var db: AlarmDatabase
@@ -76,8 +77,9 @@ class AlarmActivity : AppCompatActivity() {
             getSystemService(NOTIFICATION_SERVICE) as NotificationManager
         notificationManager.createNotificationChannel(alarmChannel)
 
-        setContentView(R.layout.activity_main)
-        setSupportActionBar(toolbar)
+        binding = ActivityMainBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+        setSupportActionBar(binding.toolbar)
         initDependencies()
         setupView()
 
@@ -92,7 +94,7 @@ class AlarmActivity : AppCompatActivity() {
     }
 
     private fun setupView() {
-        add_alarm_button.setOnClickListener {
+        binding.addAlarmButton.setOnClickListener {
             val calendar = Calendar.getInstance()
             val nowHour = calendar.get(Calendar.HOUR_OF_DAY)
             val nowMinute = calendar.get(Calendar.MINUTE)
@@ -106,24 +108,25 @@ class AlarmActivity : AppCompatActivity() {
             timePickerDialog.show()
         }
 
-        alarm_list.layoutManager = viewManager
+        binding.alarmList.layoutManager = viewManager
         listAdapter = AlarmRecyclerAdapter(actionCreator)
-        alarm_list.adapter = listAdapter
+        binding.alarmList.adapter = listAdapter
         updateUI()
         listAdapter.notifyDataSetChanged()
         val dividerItemDecoration = DividerItemDecoration(this, DividerItemDecoration.VERTICAL)
-        alarm_list.addItemDecoration(dividerItemDecoration)
-        alarm_list.setHasFixedSize(true)
+        binding.alarmList.addItemDecoration(dividerItemDecoration)
+        binding.alarmList.setHasFixedSize(true)
         listAdapter.setOnItemClickListener(object : AlarmRecyclerAdapter.OnItemClickListener {
             override fun onItemClickListener(view: View, position: Int, alarm: Alarm) {
                 actionCreator.switchDetail(alarm.id, !alarm.isShowDetail, applicationContext)
-                val alarmDetail = view.include_alarm_detail
+                val alarmViewBinding = AlarmViewBinding.bind(view)
+                val alarmDetail = alarmViewBinding.includeAlarmDetail.root
                 if (alarm.isShowDetail) {
                     alarmDetail.visibility = View.VISIBLE
-                    view.alarm_down_arrow.visibility = View.GONE
+                    alarmViewBinding.alarmDownArrow.visibility = View.GONE
                 } else {
                     alarmDetail.visibility = View.GONE
-                    view.alarm_down_arrow.visibility = View.VISIBLE
+                    alarmViewBinding.alarmDownArrow.visibility = View.VISIBLE
                 }
             }
         })
@@ -178,7 +181,7 @@ class AlarmActivity : AppCompatActivity() {
 
     private fun notifyDestroy() {
         if (AlarmStore.canUndo) {
-            val snackbar = Snackbar.make(main_layout, R.string.delete_alarm_snackbar_label, Snackbar.LENGTH_LONG)
+            val snackbar = Snackbar.make(binding.mainLayout, R.string.delete_alarm_snackbar_label, Snackbar.LENGTH_LONG)
             snackbar.setAction(R.string.undo_delete_alarm_snackbar_label) {
                 actionCreator.undoDestroy(this)
                 listAdapter.notifyDataSetChanged()
@@ -193,11 +196,11 @@ class AlarmActivity : AppCompatActivity() {
         dispatcher.register(alarmStore)
         listAdapter.notifyDataSetChanged()
 
-        if (alarm_ad_view_layout.childCount == 0) {
+        if (binding.alarmAdViewLayout.childCount == 0) {
             val adView = AdView(this)
-            adView.adSize = AdSize.BANNER
+            adView.setAdSize(AdSize.BANNER)
             adView.adUnitId = BuildConfig.ADMOB_BANNER_ID
-            alarm_ad_view_layout.addView(adView)
+            binding.alarmAdViewLayout.addView(adView)
             val adRequest = AdRequest.Builder().build()
             adView.loadAd(adRequest)
         }
