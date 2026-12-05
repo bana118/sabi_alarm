@@ -11,15 +11,10 @@ import android.view.MenuItem
 import androidx.appcompat.app.AppCompatActivity
 import androidx.preference.PreferenceManager
 import androidx.recyclerview.widget.LinearLayoutManager
-import com.google.android.gms.ads.AdRequest
-import com.google.android.gms.ads.AdSize
-import com.google.android.gms.ads.AdView
-import com.google.android.gms.ads.MobileAds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import net.banatech.app.android.sabi_alarm.BuildConfig
 import net.banatech.app.android.sabi_alarm.R
 import net.banatech.app.android.sabi_alarm.actions.sound.SoundActionsCreator
 import net.banatech.app.android.sabi_alarm.alarm.AlarmSoundService
@@ -87,8 +82,6 @@ class SoundSelectActivity : AppCompatActivity() {
             startActivityForResult(intent, readRequestCode)
         }
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
-
-        MobileAds.initialize(this) {}
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, resultData: Intent?) {
@@ -126,15 +119,6 @@ class SoundSelectActivity : AppCompatActivity() {
         }
         if (!Dispatcher.isRegistered(AlarmStore)) {
             Dispatcher.register(AlarmStore)
-        }
-
-        if (binding.soundSelectAdViewLayout.childCount == 0) {
-            val adView = AdView(this)
-            adView.setAdSize(AdSize.BANNER)
-            adView.adUnitId = BuildConfig.ADMOB_BANNER_ID
-            binding.soundSelectAdViewLayout.addView(adView)
-            val adRequest = AdRequest.Builder().build()
-            adView.loadAd(adRequest)
         }
     }
 

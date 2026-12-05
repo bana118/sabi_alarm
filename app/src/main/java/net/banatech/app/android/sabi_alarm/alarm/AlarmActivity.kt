@@ -14,9 +14,6 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.preference.PreferenceManager
 import androidx.recyclerview.widget.DividerItemDecoration
 import androidx.recyclerview.widget.LinearLayoutManager
-import com.google.android.gms.ads.AdRequest
-import com.google.android.gms.ads.AdSize
-import com.google.android.gms.ads.AdView
 import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -33,8 +30,6 @@ import net.banatech.app.android.sabi_alarm.setting.SettingActivity
 import net.banatech.app.android.sabi_alarm.stores.alarm.AlarmStore
 import org.greenrobot.eventbus.Subscribe
 import java.util.*
-import com.google.android.gms.ads.MobileAds
-import net.banatech.app.android.sabi_alarm.BuildConfig
 
 
 class AlarmActivity : AppCompatActivity() {
@@ -82,8 +77,6 @@ class AlarmActivity : AppCompatActivity() {
         setSupportActionBar(binding.toolbar)
         initDependencies()
         setupView()
-
-        MobileAds.initialize(this) {}
     }
 
     private fun initDependencies() {
@@ -195,15 +188,6 @@ class AlarmActivity : AppCompatActivity() {
         dispatcher.register(this)
         dispatcher.register(alarmStore)
         listAdapter.notifyDataSetChanged()
-
-        if (binding.alarmAdViewLayout.childCount == 0) {
-            val adView = AdView(this)
-            adView.setAdSize(AdSize.BANNER)
-            adView.adUnitId = BuildConfig.ADMOB_BANNER_ID
-            binding.alarmAdViewLayout.addView(adView)
-            val adRequest = AdRequest.Builder().build()
-            adView.loadAd(adRequest)
-        }
 
         // これがないとアラーム起動時にAlarmStopActivityではなくAlarmActivityが起動する
         if (AlarmSoundService.mediaPlayer != null) {
