@@ -3,14 +3,26 @@ package net.banatech.app.android.sabi_alarm.alarm
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.TimePickerDialog
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Color
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.util.Log
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
 import android.widget.TimePicker
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import androidx.preference.PreferenceManager
 import androidx.recyclerview.widget.DividerItemDecoration
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -28,6 +40,8 @@ import net.banatech.app.android.sabi_alarm.databinding.AlarmViewBinding
 import net.banatech.app.android.sabi_alarm.dispatcher.Dispatcher
 import net.banatech.app.android.sabi_alarm.setting.SettingActivity
 import net.banatech.app.android.sabi_alarm.stores.alarm.AlarmStore
+import net.banatech.app.android.sabi_alarm.util.applySystemBarsMargin
+import net.banatech.app.android.sabi_alarm.util.applySystemBarsPadding
 import org.greenrobot.eventbus.Subscribe
 import java.util.*
 
@@ -46,7 +60,16 @@ class AlarmActivity : AppCompatActivity() {
 
     private var viewManager = LinearLayoutManager(this)
 
+    private val requestNotificationPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
+            if (isGranted) {
+                checkFullScreenIntentPermission()
+            }
+        }
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        // ツールバーの色に合わせてステータスバーのアイコンを白にする
+        enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT))
         super.onCreate(savedInstanceState)
         db = AlarmDatabase.getInstance(applicationContext)
         val dao = db.alarmDao()
@@ -75,8 +98,44 @@ class AlarmActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
         setSupportActionBar(binding.toolbar)
+        binding.alarmAppBar.applySystemBarsPadding(top = true)
+        binding.alarmList.applySystemBarsPadding(bottom = true)
+        binding.addAlarmButton.applySystemBarsMargin()
         initDependencies()
         setupView()
+        requestNotificationPermission()
+    }
+
+    private fun requestNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+            != PackageManager.PERMISSION_GRANTED
+        ) {
+            requestNotificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            checkFullScreenIntentPermission()
+        }
+    }
+
+    // API 34以降は全画面通知が許可されていないとアラーム時にAlarmStopActivityが表示されない
+    private fun checkFullScreenIntentPermission() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE ||
+            NotificationManagerCompat.from(this).canUseFullScreenIntent()
+        ) {
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.full_screen_intent_permission_title)
+            .setMessage(R.string.full_screen_intent_permission_message)
+            .setPositiveButton(R.string.open_settings) { _, _ ->
+                val intent = Intent(
+                    Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+                    Uri.parse("package:$packageName")
+                )
+                startActivity(intent)
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
     }
 
     private fun initDependencies() {

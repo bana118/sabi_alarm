@@ -9,7 +9,7 @@ android {
     defaultConfig {
         applicationId = "net.banatech.app.android.sabi_alarm"
         minSdk = 27
-        targetSdk = 30
+        targetSdk = 37
         versionCode = 15
         versionName = "0.0.29"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -28,10 +28,6 @@ android {
     buildFeatures {
         viewBinding = true
     }
-    lint {
-        // 動作が変わるのを避けるためtargetSdkは据え置いているので、Google Playの要件チェックは無効化する
-        disable += 'ExpiredTargetSdkVersion'
-    }
     testOptions {
         unitTests.includeAndroidResources = true
     }
@@ -39,6 +35,7 @@ android {
 
 dependencies {
     implementation fileTree(dir: 'libs', include: ['*.jar'])
+    implementation 'androidx.activity:activity-ktx:1.13.0'
     implementation 'androidx.appcompat:appcompat:1.8.0'
     implementation 'androidx.core:core-ktx:1.19.1'
     implementation 'androidx.constraintlayout:constraintlayout:2.2.2'
