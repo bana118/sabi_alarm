@@ -40,4 +40,9 @@
     <string name="delete_alarm_snackbar_label">アラームを削除しました</string>
     <string name="undo_delete_alarm_snackbar_label">元に戻す</string>
     <string name="set_alarm_toast_label">アラームをセットしました</string>
+    <string name="exact_alarm_permission_toast_label">アラームを設定するには「アラームとリマインダー」を許可してください</string>
+    <string name="full_screen_intent_permission_title">全画面通知の許可</string>
+    <string name="full_screen_intent_permission_message">アラームが鳴ったときにアラーム画面を表示するため、全画面通知を許可してください。</string>
+    <string name="open_settings">設定を開く</string>
+    <string name="cancel">キャンセル</string>
 </resources>

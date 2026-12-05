@@ -2,35 +2,33 @@ package net.banatech.app.android.sabi_alarm.sound
 
 import android.app.Activity
 import android.content.Intent
+import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
 import android.util.Log
 import android.view.Menu
 import android.view.MenuItem
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.preference.PreferenceManager
 import androidx.recyclerview.widget.LinearLayoutManager
-import com.google.android.gms.ads.AdRequest
-import com.google.android.gms.ads.AdSize
-import com.google.android.gms.ads.AdView
-import com.google.android.gms.ads.MobileAds
-import kotlinx.android.synthetic.main.activity_sound_select.*
-import kotlinx.android.synthetic.main.activity_sound_select.toolbar
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import net.banatech.app.android.sabi_alarm.BuildConfig
 import net.banatech.app.android.sabi_alarm.R
 import net.banatech.app.android.sabi_alarm.actions.sound.SoundActionsCreator
 import net.banatech.app.android.sabi_alarm.alarm.AlarmSoundService
 import net.banatech.app.android.sabi_alarm.alarm.AlarmStopActivity
+import net.banatech.app.android.sabi_alarm.databinding.ActivitySoundSelectBinding
 import net.banatech.app.android.sabi_alarm.dispatcher.Dispatcher
 import net.banatech.app.android.sabi_alarm.setting.SettingActivity
 import net.banatech.app.android.sabi_alarm.sound.database.SoundDatabase
 import net.banatech.app.android.sabi_alarm.stores.alarm.AlarmStore
 import net.banatech.app.android.sabi_alarm.stores.sound.SoundStore
+import net.banatech.app.android.sabi_alarm.util.applySystemBarsPadding
 import org.greenrobot.eventbus.Subscribe
 
 
@@ -42,8 +40,11 @@ class SoundSelectActivity : AppCompatActivity() {
     private val readRequestCode = 42
 
     private lateinit var localSoundAdapter: LocalSoundRecyclerAdapter
+    private lateinit var binding: ActivitySoundSelectBinding
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // ツールバーの色に合わせてステータスバーのアイコンを白にする
+        enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT))
         super.onCreate(savedInstanceState)
         db = SoundDatabase.getInstance(this.applicationContext)
         val dao = db.soundDao()
@@ -61,8 +62,11 @@ class SoundSelectActivity : AppCompatActivity() {
             stopSoundActivityIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             startActivity(stopSoundActivityIntent)
         }
-        setContentView(R.layout.activity_sound_select)
-        setSupportActionBar(toolbar)
+        binding = ActivitySoundSelectBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+        setSupportActionBar(binding.toolbar)
+        binding.soundSelectAppBar.applySystemBarsPadding(top = true)
+        binding.soundSelectScrollView.applySystemBarsPadding(bottom = true)
         val selectedAlarmId = intent.getIntExtra("ALARM_ID", 0)
         val selectedAlarm = AlarmStore.alarms.first { it.id == selectedAlarmId }
         AlarmStore.selectedAlarm = selectedAlarm
@@ -72,13 +76,13 @@ class SoundSelectActivity : AppCompatActivity() {
         val defaultSoundAdapter = DefaultSoundRecyclerAdapter(defaultSoundDir)
         localSoundAdapter = LocalSoundRecyclerAdapter(SoundActionsCreator, defaultSoundAdapter)
         defaultSoundAdapter.setLocalSoundAdapter(localSoundAdapter)
-        local_sound_list.layoutManager = LinearLayoutManager(this)
-        local_sound_list.adapter = localSoundAdapter
+        binding.localSoundList.layoutManager = LinearLayoutManager(this)
+        binding.localSoundList.adapter = localSoundAdapter
         updateUI()
         localSoundAdapter.notifyDataSetChanged()
-        default_sound_list.layoutManager = LinearLayoutManager(this)
-        default_sound_list.adapter = defaultSoundAdapter
-        add_local_sound_button.setOnClickListener {
+        binding.defaultSoundList.layoutManager = LinearLayoutManager(this)
+        binding.defaultSoundList.adapter = defaultSoundAdapter
+        binding.addLocalSoundButton.setOnClickListener {
             val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                 addCategory(Intent.CATEGORY_OPENABLE)
                 type = "audio/*"
@@ -86,8 +90,6 @@ class SoundSelectActivity : AppCompatActivity() {
             startActivityForResult(intent, readRequestCode)
         }
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
-
-        MobileAds.initialize(this) {}
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, resultData: Intent?) {
@@ -125,15 +127,6 @@ class SoundSelectActivity : AppCompatActivity() {
         }
         if (!Dispatcher.isRegistered(AlarmStore)) {
             Dispatcher.register(AlarmStore)
-        }
-
-        if (sound_select_ad_view_layout.childCount == 0) {
-            val adView = AdView(this)
-            adView.adSize = AdSize.BANNER
-            adView.adUnitId = BuildConfig.ADMOB_BANNER_ID
-            sound_select_ad_view_layout.addView(adView)
-            val adRequest = AdRequest.Builder().build()
-            adView.loadAd(adRequest)
         }
     }
 

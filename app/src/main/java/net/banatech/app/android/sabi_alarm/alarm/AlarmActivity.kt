@@ -3,23 +3,30 @@ package net.banatech.app.android.sabi_alarm.alarm
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.TimePickerDialog
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Color
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.util.Log
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
 import android.widget.TimePicker
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import androidx.preference.PreferenceManager
 import androidx.recyclerview.widget.DividerItemDecoration
 import androidx.recyclerview.widget.LinearLayoutManager
-import com.google.android.gms.ads.AdRequest
-import com.google.android.gms.ads.AdSize
-import com.google.android.gms.ads.AdView
 import com.google.android.material.snackbar.Snackbar
-import kotlinx.android.synthetic.main.activity_main.*
-import kotlinx.android.synthetic.main.alarm_view.view.*
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -28,13 +35,15 @@ import net.banatech.app.android.sabi_alarm.R
 import net.banatech.app.android.sabi_alarm.actions.alarm.AlarmActionsCreator
 import net.banatech.app.android.sabi_alarm.alarm.database.Alarm
 import net.banatech.app.android.sabi_alarm.alarm.database.AlarmDatabase
+import net.banatech.app.android.sabi_alarm.databinding.ActivityMainBinding
+import net.banatech.app.android.sabi_alarm.databinding.AlarmViewBinding
 import net.banatech.app.android.sabi_alarm.dispatcher.Dispatcher
 import net.banatech.app.android.sabi_alarm.setting.SettingActivity
 import net.banatech.app.android.sabi_alarm.stores.alarm.AlarmStore
+import net.banatech.app.android.sabi_alarm.util.applySystemBarsMargin
+import net.banatech.app.android.sabi_alarm.util.applySystemBarsPadding
 import org.greenrobot.eventbus.Subscribe
 import java.util.*
-import com.google.android.gms.ads.MobileAds
-import net.banatech.app.android.sabi_alarm.BuildConfig
 
 
 class AlarmActivity : AppCompatActivity() {
@@ -43,6 +52,7 @@ class AlarmActivity : AppCompatActivity() {
     private lateinit var actionCreator: AlarmActionsCreator
     private lateinit var alarmStore: AlarmStore
     private lateinit var listAdapter: AlarmRecyclerAdapter
+    private lateinit var binding: ActivityMainBinding
 
     companion object {
         lateinit var db: AlarmDatabase
@@ -50,7 +60,16 @@ class AlarmActivity : AppCompatActivity() {
 
     private var viewManager = LinearLayoutManager(this)
 
+    private val requestNotificationPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
+            if (isGranted) {
+                checkFullScreenIntentPermission()
+            }
+        }
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        // ツールバーの色に合わせてステータスバーのアイコンを白にする
+        enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT))
         super.onCreate(savedInstanceState)
         db = AlarmDatabase.getInstance(applicationContext)
         val dao = db.alarmDao()
@@ -76,12 +95,47 @@ class AlarmActivity : AppCompatActivity() {
             getSystemService(NOTIFICATION_SERVICE) as NotificationManager
         notificationManager.createNotificationChannel(alarmChannel)
 
-        setContentView(R.layout.activity_main)
-        setSupportActionBar(toolbar)
+        binding = ActivityMainBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+        setSupportActionBar(binding.toolbar)
+        binding.alarmAppBar.applySystemBarsPadding(top = true)
+        binding.alarmList.applySystemBarsPadding(bottom = true)
+        binding.addAlarmButton.applySystemBarsMargin()
         initDependencies()
         setupView()
+        requestNotificationPermission()
+    }
 
-        MobileAds.initialize(this) {}
+    private fun requestNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+            != PackageManager.PERMISSION_GRANTED
+        ) {
+            requestNotificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            checkFullScreenIntentPermission()
+        }
+    }
+
+    // API 34以降は全画面通知が許可されていないとアラーム時にAlarmStopActivityが表示されない
+    private fun checkFullScreenIntentPermission() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE ||
+            NotificationManagerCompat.from(this).canUseFullScreenIntent()
+        ) {
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.full_screen_intent_permission_title)
+            .setMessage(R.string.full_screen_intent_permission_message)
+            .setPositiveButton(R.string.open_settings) { _, _ ->
+                val intent = Intent(
+                    Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+                    Uri.parse("package:$packageName")
+                )
+                startActivity(intent)
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
     }
 
     private fun initDependencies() {
@@ -92,7 +146,7 @@ class AlarmActivity : AppCompatActivity() {
     }
 
     private fun setupView() {
-        add_alarm_button.setOnClickListener {
+        binding.addAlarmButton.setOnClickListener {
             val calendar = Calendar.getInstance()
             val nowHour = calendar.get(Calendar.HOUR_OF_DAY)
             val nowMinute = calendar.get(Calendar.MINUTE)
@@ -106,24 +160,25 @@ class AlarmActivity : AppCompatActivity() {
             timePickerDialog.show()
         }
 
-        alarm_list.layoutManager = viewManager
+        binding.alarmList.layoutManager = viewManager
         listAdapter = AlarmRecyclerAdapter(actionCreator)
-        alarm_list.adapter = listAdapter
+        binding.alarmList.adapter = listAdapter
         updateUI()
         listAdapter.notifyDataSetChanged()
         val dividerItemDecoration = DividerItemDecoration(this, DividerItemDecoration.VERTICAL)
-        alarm_list.addItemDecoration(dividerItemDecoration)
-        alarm_list.setHasFixedSize(true)
+        binding.alarmList.addItemDecoration(dividerItemDecoration)
+        binding.alarmList.setHasFixedSize(true)
         listAdapter.setOnItemClickListener(object : AlarmRecyclerAdapter.OnItemClickListener {
             override fun onItemClickListener(view: View, position: Int, alarm: Alarm) {
                 actionCreator.switchDetail(alarm.id, !alarm.isShowDetail, applicationContext)
-                val alarmDetail = view.include_alarm_detail
+                val alarmViewBinding = AlarmViewBinding.bind(view)
+                val alarmDetail = alarmViewBinding.includeAlarmDetail.root
                 if (alarm.isShowDetail) {
                     alarmDetail.visibility = View.VISIBLE
-                    view.alarm_down_arrow.visibility = View.GONE
+                    alarmViewBinding.alarmDownArrow.visibility = View.GONE
                 } else {
                     alarmDetail.visibility = View.GONE
-                    view.alarm_down_arrow.visibility = View.VISIBLE
+                    alarmViewBinding.alarmDownArrow.visibility = View.VISIBLE
                 }
             }
         })
@@ -178,7 +233,7 @@ class AlarmActivity : AppCompatActivity() {
 
     private fun notifyDestroy() {
         if (AlarmStore.canUndo) {
-            val snackbar = Snackbar.make(main_layout, R.string.delete_alarm_snackbar_label, Snackbar.LENGTH_LONG)
+            val snackbar = Snackbar.make(binding.mainLayout, R.string.delete_alarm_snackbar_label, Snackbar.LENGTH_LONG)
             snackbar.setAction(R.string.undo_delete_alarm_snackbar_label) {
                 actionCreator.undoDestroy(this)
                 listAdapter.notifyDataSetChanged()
@@ -192,15 +247,6 @@ class AlarmActivity : AppCompatActivity() {
         dispatcher.register(this)
         dispatcher.register(alarmStore)
         listAdapter.notifyDataSetChanged()
-
-        if (alarm_ad_view_layout.childCount == 0) {
-            val adView = AdView(this)
-            adView.adSize = AdSize.BANNER
-            adView.adUnitId = BuildConfig.ADMOB_BANNER_ID
-            alarm_ad_view_layout.addView(adView)
-            val adRequest = AdRequest.Builder().build()
-            adView.loadAd(adRequest)
-        }
 
         // これがないとアラーム起動時にAlarmStopActivityではなくAlarmActivityが起動する
         if (AlarmSoundService.mediaPlayer != null) {
