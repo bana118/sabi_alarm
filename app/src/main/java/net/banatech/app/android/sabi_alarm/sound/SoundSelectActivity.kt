@@ -2,12 +2,15 @@ package net.banatech.app.android.sabi_alarm.sound
 
 import android.app.Activity
 import android.content.Intent
+import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
 import android.util.Log
 import android.view.Menu
 import android.view.MenuItem
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.preference.PreferenceManager
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -25,6 +28,7 @@ import net.banatech.app.android.sabi_alarm.setting.SettingActivity
 import net.banatech.app.android.sabi_alarm.sound.database.SoundDatabase
 import net.banatech.app.android.sabi_alarm.stores.alarm.AlarmStore
 import net.banatech.app.android.sabi_alarm.stores.sound.SoundStore
+import net.banatech.app.android.sabi_alarm.util.applySystemBarsPadding
 import org.greenrobot.eventbus.Subscribe
 
 
@@ -39,6 +43,8 @@ class SoundSelectActivity : AppCompatActivity() {
     private lateinit var binding: ActivitySoundSelectBinding
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // ツールバーの色に合わせてステータスバーのアイコンを白にする
+        enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT))
         super.onCreate(savedInstanceState)
         db = SoundDatabase.getInstance(this.applicationContext)
         val dao = db.soundDao()
@@ -59,6 +65,8 @@ class SoundSelectActivity : AppCompatActivity() {
         binding = ActivitySoundSelectBinding.inflate(layoutInflater)
         setContentView(binding.root)
         setSupportActionBar(binding.toolbar)
+        binding.soundSelectAppBar.applySystemBarsPadding(top = true)
+        binding.soundSelectScrollView.applySystemBarsPadding(bottom = true)
         val selectedAlarmId = intent.getIntExtra("ALARM_ID", 0)
         val selectedAlarm = AlarmStore.alarms.first { it.id == selectedAlarmId }
         AlarmStore.selectedAlarm = selectedAlarm
