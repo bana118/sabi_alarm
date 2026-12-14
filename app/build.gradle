@@ -15,8 +15,23 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
     }
+    // 署名情報はCIのシークレットから環境変数で渡す。未設定の場合は署名なしでビルドする
+    def signingKeystorePath = System.getenv("SIGNING_KEYSTORE_PATH")
+    signingConfigs {
+        if (signingKeystorePath) {
+            release {
+                storeFile = file(signingKeystorePath)
+                storePassword = System.getenv("SIGNING_STORE_PASSWORD")
+                keyAlias = System.getenv("SIGNING_KEY_ALIAS")
+                keyPassword = System.getenv("SIGNING_KEY_PASSWORD")
+            }
+        }
+    }
     buildTypes {
         release {
+            if (signingKeystorePath) {
+                signingConfig = signingConfigs.release
+            }
             minifyEnabled = false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
