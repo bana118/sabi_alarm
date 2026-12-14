@@ -12,7 +12,17 @@ import net.banatech.app.android.sabi_alarm.stores.alarm.AlarmStore
 
 
 class AlarmBroadcastReceiver : BroadcastReceiver() {
+    companion object {
+        const val ACTION_ALARM = "net.banatech.app.android.sabi_alarm.action.ALARM"
+    }
+
     override fun onReceive(context: Context, intent: Intent) {
+        // actionのないIntentはFLAG_IMMUTABLEを付ける前のバージョンで登録されたアラーム。
+        // PendingIntentのフラグが違うためcancelAlarmで取り消せないので無視する
+        // (アップデート時にAlarmStartupReceiverで登録し直している)
+        if (intent.action != ACTION_ALARM) {
+            return
+        }
         val id = intent.getIntExtra("id", 0)
         val startServiceIntent = Intent(context, AlarmSoundService::class.java)
         if (AlarmStore.alarms.isEmpty()) {

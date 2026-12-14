@@ -22,8 +22,7 @@ object RepeatAlarmManager {
         val alarm = AlarmStore.alarms.first { it.id == id }
         val setTime = LocalTime.of(alarm.hour, alarm.minute)
         val nowTime = LocalTime.of(LocalTime.now().hour, LocalTime.now().minute)
-        val intent = Intent(context, AlarmBroadcastReceiver()::class.java)
-        intent.putExtra("id", alarm.id)
+        val intent = createAlarmIntent(context, alarm.id)
         val pendingIntent = PendingIntent.getBroadcast(
             context, alarm.id, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
@@ -79,8 +78,7 @@ object RepeatAlarmManager {
 
     fun nextSetAlarm(id: Int, context: Context) {
         val alarm = AlarmStore.alarms.first { it.id == id }
-        val intent = Intent(context, AlarmBroadcastReceiver()::class.java)
-        intent.putExtra("id", alarm.id)
+        val intent = createAlarmIntent(context, alarm.id)
         val pendingIntent = PendingIntent.getBroadcast(
             context, alarm.id, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
@@ -106,7 +104,7 @@ object RepeatAlarmManager {
 
     fun cancelAlarm(id: Int, context: Context, enableToast: Boolean) {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
-        val intent = Intent(context, AlarmBroadcastReceiver()::class.java)
+        val intent = createAlarmIntent(context, id)
         val pendingIntent = PendingIntent.getBroadcast(
             context, id, intent, PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
         )
@@ -116,6 +114,12 @@ object RepeatAlarmManager {
                 Toast.makeText(context, R.string.stop_alarm_toast_label, Toast.LENGTH_SHORT).show()
             }
         }
+    }
+
+    private fun createAlarmIntent(context: Context, id: Int): Intent {
+        return Intent(context, AlarmBroadcastReceiver::class.java)
+            .setAction(AlarmBroadcastReceiver.ACTION_ALARM)
+            .putExtra("id", id)
     }
 
     // API 31,32ではSCHEDULE_EXACT_ALARMがユーザーに取り消されることがあり、その状態でsetAlarmClockを呼ぶとSecurityExceptionになる
