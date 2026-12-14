@@ -45,13 +45,11 @@ jobs:
           SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
           SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
-        run: ./gradlew assembleRelease bundleRelease
+        run: ./gradlew assembleRelease
 
       - name: GitHub Releaseを作成
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp app/build/outputs/apk/release/app-release.apk "sabi_alarm-${GITHUB_REF_NAME}.apk"
-          cp app/build/outputs/bundle/release/app-release.aab "sabi_alarm-${GITHUB_REF_NAME}.aab"
-          gh release create "${GITHUB_REF_NAME}" --generate-notes \
-            "sabi_alarm-${GITHUB_REF_NAME}.apk" "sabi_alarm-${GITHUB_REF_NAME}.aab"
+          gh release create "${GITHUB_REF_NAME}" --generate-notes "sabi_alarm-${GITHUB_REF_NAME}.apk"
