@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
+import androidx.core.app.NotificationManagerCompat
 import net.banatech.app.android.sabi_alarm.R
 import net.banatech.app.android.sabi_alarm.stores.alarm.AlarmStore
 import net.banatech.app.android.sabi_alarm.alarm.database.Alarm
@@ -72,6 +73,10 @@ object RepeatAlarmManager {
                 val toastLabel = context.getString(R.string.set_alarm_toast_label)
                 val alarmText = "$toastLabel ${alarm.timeText}"
                 Toast.makeText(context, alarmText, Toast.LENGTH_SHORT).show()
+                if (!canShowAlarmScreen(context)) {
+                    Toast.makeText(context, R.string.alarm_screen_unavailable_toast_label, Toast.LENGTH_LONG)
+                        .show()
+                }
             }
         }
     }
@@ -114,6 +119,13 @@ object RepeatAlarmManager {
                 Toast.makeText(context, R.string.stop_alarm_toast_label, Toast.LENGTH_SHORT).show()
             }
         }
+    }
+
+    private fun canShowAlarmScreen(context: Context): Boolean {
+        val notificationManager = NotificationManagerCompat.from(context)
+        return notificationManager.areNotificationsEnabled() &&
+                (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE ||
+                        notificationManager.canUseFullScreenIntent())
     }
 
     private fun createAlarmIntent(context: Context, id: Int): Intent {

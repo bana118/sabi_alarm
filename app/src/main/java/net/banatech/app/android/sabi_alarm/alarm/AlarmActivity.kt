@@ -23,6 +23,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.edit
 import androidx.preference.PreferenceManager
 import androidx.recyclerview.widget.DividerItemDecoration
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -56,15 +57,16 @@ class AlarmActivity : AppCompatActivity() {
 
     companion object {
         lateinit var db: AlarmDatabase
+        private const val NOTIFICATION_DIALOG_DISMISSED_KEY = "notification_permission_dialog_dismissed"
+        private const val FULL_SCREEN_INTENT_DIALOG_DISMISSED_KEY =
+            "full_screen_intent_permission_dialog_dismissed"
     }
 
     private var viewManager = LinearLayoutManager(this)
 
     private val requestNotificationPermissionLauncher =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
-            if (isGranted) {
-                checkFullScreenIntentPermission()
-            }
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+            checkNotificationEnabled()
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -103,7 +105,9 @@ class AlarmActivity : AppCompatActivity() {
         binding.addAlarmButton.applySystemBarsMargin()
         initDependencies()
         setupView()
-        requestNotificationPermission()
+        if (savedInstanceState == null) {
+            requestNotificationPermission()
+        }
     }
 
     private fun requestNotificationPermission() {
@@ -113,8 +117,24 @@ class AlarmActivity : AppCompatActivity() {
         ) {
             requestNotificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         } else {
-            checkFullScreenIntentPermission()
+            checkNotificationEnabled()
         }
+    }
+
+    // 通知が許可されていないとフォアグラウンドサービスの通知と全画面通知が出ず、アラームを止める画面が表示されない
+    private fun checkNotificationEnabled() {
+        if (NotificationManagerCompat.from(this).areNotificationsEnabled()) {
+            checkFullScreenIntentPermission()
+            return
+        }
+        val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+            .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+        showPermissionDialog(
+            R.string.notification_permission_title,
+            R.string.notification_permission_message,
+            intent,
+            NOTIFICATION_DIALOG_DISMISSED_KEY
+        )
     }
 
     // API 34以降は全画面通知が許可されていないとアラーム時にAlarmStopActivityが表示されない
@@ -124,17 +144,38 @@ class AlarmActivity : AppCompatActivity() {
         ) {
             return
         }
+        val intent = Intent(
+            Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+            Uri.parse("package:$packageName")
+        )
+        showPermissionDialog(
+            R.string.full_screen_intent_permission_title,
+            R.string.full_screen_intent_permission_message,
+            intent,
+            FULL_SCREEN_INTENT_DIALOG_DISMISSED_KEY
+        )
+    }
+
+    // キャンセルされたら次からは表示しない (アラームのセット時にトーストで警告する)
+    private fun showPermissionDialog(
+        titleId: Int,
+        messageId: Int,
+        settingIntent: Intent,
+        dismissedKey: String
+    ) {
+        val sharedPreferences = PreferenceManager.getDefaultSharedPreferences(applicationContext)
+        if (sharedPreferences.getBoolean(dismissedKey, false)) {
+            return
+        }
         AlertDialog.Builder(this)
-            .setTitle(R.string.full_screen_intent_permission_title)
-            .setMessage(R.string.full_screen_intent_permission_message)
+            .setTitle(titleId)
+            .setMessage(messageId)
             .setPositiveButton(R.string.open_settings) { _, _ ->
-                val intent = Intent(
-                    Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
-                    Uri.parse("package:$packageName")
-                )
-                startActivity(intent)
+                startActivity(settingIntent)
             }
-            .setNegativeButton(R.string.cancel, null)
+            .setNegativeButton(R.string.cancel) { _, _ ->
+                sharedPreferences.edit { putBoolean(dismissedKey, true) }
+            }
             .show()
     }
 
