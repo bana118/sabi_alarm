@@ -34,7 +34,9 @@ fun View.applySystemBarsMargin() {
     ViewCompat.setOnApplyWindowInsetsListener(this) { view, windowInsets ->
         val insets = windowInsets.systemBarsAndCutout()
         view.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-            marginEnd = initialEnd + insets.right
+            val endInset =
+                if (view.layoutDirection == View.LAYOUT_DIRECTION_RTL) insets.left else insets.right
+            marginEnd = initialEnd + endInset
             bottomMargin = initialBottom + insets.bottom
         }
         windowInsets
