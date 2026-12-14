@@ -4,9 +4,8 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
-import kotlinx.android.synthetic.main.default_sound_file_view.view.*
-import net.banatech.app.android.sabi_alarm.R
 import net.banatech.app.android.sabi_alarm.actions.alarm.AlarmActionsCreator
+import net.banatech.app.android.sabi_alarm.databinding.DefaultSoundFileViewBinding
 import net.banatech.app.android.sabi_alarm.stores.alarm.AlarmStore
 
 class DefaultSoundRecyclerAdapter(private val defaultAlarmSoundArray: Array<String>) :
@@ -14,23 +13,27 @@ class DefaultSoundRecyclerAdapter(private val defaultAlarmSoundArray: Array<Stri
 
     private lateinit var localSoundAdapter: LocalSoundRecyclerAdapter
 
-    class DefaultSoundViewHolder(val soundFileView: View) : RecyclerView.ViewHolder(soundFileView)
+    class DefaultSoundViewHolder(val binding: DefaultSoundFileViewBinding) :
+        RecyclerView.ViewHolder(binding.root) {
+        val soundFileView: View = binding.root
+    }
 
     override fun onCreateViewHolder(
         parent: ViewGroup,
         viewType: Int
     ): DefaultSoundViewHolder {
-        val soundFileView = LayoutInflater.from(parent.context)
-            .inflate(R.layout.default_sound_file_view, parent, false)
+        val binding = DefaultSoundFileViewBinding.inflate(
+            LayoutInflater.from(parent.context), parent, false
+        )
         return DefaultSoundViewHolder(
-            soundFileView
+            binding
         )
     }
 
     override fun onBindViewHolder(holder: DefaultSoundViewHolder, position: Int) {
-        holder.soundFileView.sound_file_name.text = defaultAlarmSoundArray[position]
-        val checkBox = holder.soundFileView.sound_file_check
-        holder.soundFileView.default_sound_file_layout.setOnClickListener {
+        holder.binding.soundFileName.text = defaultAlarmSoundArray[position]
+        val checkBox = holder.binding.soundFileCheck
+        holder.binding.defaultSoundFileLayout.setOnClickListener {
             AlarmActionsCreator.selectSound(
                 AlarmStore.selectedAlarm.id,
                 defaultAlarmSoundArray[position],

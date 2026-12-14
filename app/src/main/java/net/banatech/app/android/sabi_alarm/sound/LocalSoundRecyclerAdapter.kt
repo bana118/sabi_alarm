@@ -8,12 +8,9 @@ import android.view.ViewGroup
 import android.widget.Toast
 import androidx.documentfile.provider.DocumentFile
 import androidx.recyclerview.widget.RecyclerView
-import kotlinx.android.synthetic.main.default_sound_file_view.view.sound_file_check
-import kotlinx.android.synthetic.main.default_sound_file_view.view.sound_file_name
-import kotlinx.android.synthetic.main.local_sound_file_view.view.*
-import net.banatech.app.android.sabi_alarm.R
 import net.banatech.app.android.sabi_alarm.actions.alarm.AlarmActionsCreator
 import net.banatech.app.android.sabi_alarm.actions.sound.SoundActionsCreator
+import net.banatech.app.android.sabi_alarm.databinding.LocalSoundFileViewBinding
 import net.banatech.app.android.sabi_alarm.sound.database.Sound
 import net.banatech.app.android.sabi_alarm.stores.alarm.AlarmStore
 
@@ -51,7 +48,10 @@ class LocalSoundRecyclerAdapter(
         LocalSoundRecyclerAdapter.actionsCreator = actionsCreator
     }
 
-    class LocalFileViewHolder(val soundFileView: View) : RecyclerView.ViewHolder(soundFileView)
+    class LocalFileViewHolder(val binding: LocalSoundFileViewBinding) :
+        RecyclerView.ViewHolder(binding.root) {
+        val soundFileView: View = binding.root
+    }
 
     override fun getItemId(position: Int): Long {
         setHasStableIds(true)
@@ -63,20 +63,21 @@ class LocalSoundRecyclerAdapter(
         parent: ViewGroup,
         viewType: Int
     ): LocalFileViewHolder {
-        val localFileView = LayoutInflater.from(parent.context)
-            .inflate(R.layout.local_sound_file_view, parent, false)
+        val binding = LocalSoundFileViewBinding.inflate(
+            LayoutInflater.from(parent.context), parent, false
+        )
         return LocalFileViewHolder(
-            localFileView
+            binding
         )
     }
 
     // Replace the contents of a view (invoked by the layout manager)
     override fun onBindViewHolder(holder: LocalFileViewHolder, position: Int) {
-        holder.soundFileView.sound_file_name.text = sounds[position].fileName
-        val checkBox = holder.soundFileView.sound_file_check
+        holder.binding.soundFileName.text = sounds[position].fileName
+        val checkBox = holder.binding.soundFileCheck
 
         // select sound
-        holder.soundFileView.local_sound_file_layout.setOnClickListener {
+        holder.binding.localSoundFileLayout.setOnClickListener {
             val isAvailable =
                 isAvailable(Uri.parse(sounds[position].stringUri), holder.soundFileView.context)
             if (isAvailable) {
@@ -115,7 +116,7 @@ class LocalSoundRecyclerAdapter(
         }
 
         // delete sound
-        holder.soundFileView.delete_button.setOnClickListener {
+        holder.binding.deleteButton.setOnClickListener {
             if (AlarmStore.selectedAlarm.soundFileName == sounds[position].fileName) {
                 AlarmActionsCreator.selectSound(
                     AlarmStore.selectedAlarm.id,

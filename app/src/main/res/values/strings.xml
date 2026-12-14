@@ -40,4 +40,16 @@
     <string name="delete_alarm_snackbar_label">Alarm deleted</string>
     <string name="undo_delete_alarm_snackbar_label">UNDO</string>
     <string name="set_alarm_toast_label">Alarm set</string>
+    <string name="exact_alarm_permission_toast_label">Allow alarms &amp; reminders to set alarms</string>
+    <string name="full_screen_intent_permission_title">Allow full screen notifications</string>
+    <string name="full_screen_intent_permission_message">To show the alarm screen when the alarm goes off, allow full screen notifications.</string>
+    <string name="notification_permission_title">Allow notifications</string>
+    <string name="notification_permission_message">Without notifications, the alarm screen will not be shown when the alarm goes off, and you will not be able to stop the alarm from it.</string>
+    <string name="alarm_screen_unavailable_toast_label">Notifications or full screen notifications are not allowed, so the alarm screen will not be shown when the alarm goes off</string>
+    <string name="notification_setting_label">Notifications</string>
+    <string name="full_screen_intent_setting_label">Full screen notifications</string>
+    <string name="permission_allowed_summary">Allowed</string>
+    <string name="permission_denied_summary">Not allowed. The alarm screen will not be shown when the alarm goes off</string>
+    <string name="open_settings">Open settings</string>
+    <string name="cancel">Cancel</string>
 </resources>

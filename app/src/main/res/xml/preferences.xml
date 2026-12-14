@@ -47,6 +47,14 @@
 <!--        android:defaultValue="1"-->
 <!--        app:useSimpleSummaryProvider="true"/>-->
 
+    <Preference
+        android:key="notification_setting"
+        android:title="@string/notification_setting_label" />
+
+    <Preference
+        android:key="full_screen_intent_setting"
+        android:title="@string/full_screen_intent_setting_label" />
+
     <Preference android:title="@string/github_link_label" >
         <intent android:action="android.intent.action.VIEW"
             android:data="https://github.com/bana118/sabi_alarm" />
