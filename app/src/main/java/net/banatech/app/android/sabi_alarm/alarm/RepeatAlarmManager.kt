@@ -18,7 +18,7 @@ import java.time.OffsetDateTime
 import java.util.*
 
 object RepeatAlarmManager {
-    fun setAlarm(id: Int, context: Context, enableToast: Boolean) {
+    fun setAlarm(id: Int, context: Context, enableToast: Boolean, isUserAction: Boolean = true) {
         val alarm = AlarmStore.alarms.first { it.id == id }
         val setTime = LocalTime.of(alarm.hour, alarm.minute)
         val nowTime = LocalTime.of(LocalTime.now().hour, LocalTime.now().minute)
@@ -50,6 +50,11 @@ object RepeatAlarmManager {
             )
         val clockInfo = AlarmManager.AlarmClockInfo(alarmTimeMilli, alarmActivityPendingIntent)
         if (alarmManager != null && !canScheduleExactAlarms(alarmManager)) {
+            // 権限が許可されるとAlarmStartupReceiverで有効なアラームを登録し直す。
+            // バックグラウンドからは設定画面を開けないので、ユーザー操作のときだけ誘導する
+            if (!isUserAction) {
+                return
+            }
             Toast.makeText(context, R.string.exact_alarm_permission_toast_label, Toast.LENGTH_LONG)
                 .show()
             val settingIntent = Intent(

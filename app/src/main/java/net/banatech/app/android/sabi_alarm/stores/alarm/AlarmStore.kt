@@ -438,12 +438,12 @@ object AlarmStore : Store() {
         }
     }
 
-    fun rebootAlarms(alarmList: List<Alarm>, context: Context) {
-        restoreAlarms(alarmList)
-        alarmList.forEach {
-            if (it.enable) {
-                setAlarm(it.id, context, false)
-            }
+    fun rescheduleAlarms(alarmList: List<Alarm>, context: Context) {
+        if (alarms.isEmpty()) {
+            restoreAlarms(alarmList)
+        }
+        alarms.filter { it.enable }.forEach {
+            RepeatAlarmManager.setAlarm(it.id, context, enableToast = false, isUserAction = false)
         }
     }
 
