@@ -46,6 +46,10 @@
     <string name="notification_permission_title">通知の許可</string>
     <string name="notification_permission_message">通知が許可されていないと、アラームが鳴ったときにアラーム画面が表示されず、そこからアラームを止められません。</string>
     <string name="alarm_screen_unavailable_toast_label">通知または全画面通知が許可されていないため、アラームが鳴ったときにアラーム画面が表示されません</string>
+    <string name="notification_setting_label">通知</string>
+    <string name="full_screen_intent_setting_label">全画面通知</string>
+    <string name="permission_allowed_summary">許可されています</string>
+    <string name="permission_denied_summary">許可されていません。アラームが鳴ったときにアラーム画面が表示されません</string>
     <string name="open_settings">設定を開く</string>
     <string name="cancel">キャンセル</string>
 </resources>

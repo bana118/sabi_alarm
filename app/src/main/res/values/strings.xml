@@ -46,6 +46,10 @@
     <string name="notification_permission_title">Allow notifications</string>
     <string name="notification_permission_message">Without notifications, the alarm screen will not be shown when the alarm goes off, and you will not be able to stop the alarm from it.</string>
     <string name="alarm_screen_unavailable_toast_label">Notifications or full screen notifications are not allowed, so the alarm screen will not be shown when the alarm goes off</string>
+    <string name="notification_setting_label">Notifications</string>
+    <string name="full_screen_intent_setting_label">Full screen notifications</string>
+    <string name="permission_allowed_summary">Allowed</string>
+    <string name="permission_denied_summary">Not allowed. The alarm screen will not be shown when the alarm goes off</string>
     <string name="open_settings">Open settings</string>
     <string name="cancel">Cancel</string>
 </resources>
